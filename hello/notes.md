@@ -6,7 +6,7 @@
 
 Why the three hellos differ:
 
-- printf: dynamically linked. The loader maps libc (openat + mmap),
-  sets it up, then printf mallocs a buffer (brk) and calls write.
-- write(2) in C: still libc and the loader, but no stdio buffer.
-- asm: no libc, no loader. execve, write, exit.
+- `printf`: dynamically linked. The loader maps libc (`openat` + `mmap`),
+  sets it up, then `printf` mallocs a buffer (`brk`) and calls `write`.
+- `write(2)` in C: still libc and the loader, but no stdio buffer.
+- asm: no libc, no loader. `execve`, `write`, `exit`.
