@@ -1,0 +1,6 @@
+execve("./hello", ["./hello"], 0x7ffe0be64600 /* 40 vars */) = 0
+write(1, "Hello\n", 6)                  = 6
+exit(0)                                 = ?
++++ exited with 0 +++
+
+1 syscall before write
