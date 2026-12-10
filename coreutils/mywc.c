@@ -15,7 +15,7 @@ int main(int argc, char *argv[]) {
     if (argc == 1) {
         fd = 0;
     } else {
-        if ((fd= open(argv[1], O_RDONLY)) == -1) {
+        if ((fd = open(argv[1], O_RDONLY)) == -1) {
             fprintf(stderr, "mywc: %s: %s\n", argv[1], strerror(errno));
             return 1;
         }
@@ -23,11 +23,16 @@ int main(int argc, char *argv[]) {
 
     while ((rsize = read(fd, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < rsize; i++) {
-            if (buf[i] == '\n') {lines++;}
+            if (buf[i] == '\n') {
+                lines++;
+            }
             if (isspace((unsigned char)buf[i])) {
                 in_word = 0;
             } else {
-                if (in_word == 0) {words++; in_word = 1;}
+                if (in_word == 0) {
+                    words++;
+                    in_word = 1;
+                }
             }
         }
         bytes += rsize;
