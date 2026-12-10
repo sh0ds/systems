@@ -12,14 +12,14 @@
 #include <time.h>
 
 static int cmp_names(const void *a, const void *b) {
-    const char *sa = *(char * const *)a;
-    const char *sb = *(char * const *)b;
+    const char *sa = *(char *const *)a;
+    const char *sb = *(char *const *)b;
     return strcmp(sa, sb);
 }
 
 static void get_user(uid_t uid, char *out, size_t n) {
     struct passwd *pw = getpwuid(uid);
-    if ( pw != NULL) {
+    if (pw != NULL) {
         snprintf(out, n, "%s", pw->pw_name);
     } else {
         snprintf(out, n, "%ju", (uintmax_t)uid);
@@ -28,7 +28,7 @@ static void get_user(uid_t uid, char *out, size_t n) {
 
 static void get_group(gid_t gid, char *out, size_t n) {
     struct group *gr = getgrgid(gid);
-    if ( gr != NULL) {
+    if (gr != NULL) {
         snprintf(out, n, "%s", gr->gr_name);
     } else {
         snprintf(out, n, "%ju", (uintmax_t)gid);
@@ -36,30 +36,29 @@ static void get_group(gid_t gid, char *out, size_t n) {
 }
 
 static void format_date(time_t t, char *out, size_t n) {
-
 }
 
 static void mode_string(mode_t mode, char out[11]) {
-    //type
+    // type
     if (S_ISDIR(mode)) {
         out[0] = 'd';
     } else if (S_ISLNK(mode)) {
         out[0] = 'l';
-    } else { out[0] = '-';}
+    } else {
+        out[0] = '-';
+    }
 
-    //permissions
+    // permissions
     static const mode_t masks[9] = {
-        S_IRUSR, S_IWUSR, S_IXUSR,
-        S_IRGRP, S_IWGRP, S_IXGRP,
-        S_IROTH, S_IWOTH, S_IXOTH,
+        S_IRUSR, S_IWUSR, S_IXUSR, S_IRGRP, S_IWGRP, S_IXGRP, S_IROTH, S_IWOTH, S_IXOTH,
     };
     static const char letters[] = "rwxrwxrwx";
 
     for (int i = 0; i < 9; i++) {
         if (mode & masks[i]) {
-            out[1+i] = letters[i];
+            out[1 + i] = letters[i];
         } else {
-            out[1+i] = '-';
+            out[1 + i] = '-';
         }
     }
 
@@ -91,7 +90,7 @@ int main(int argc, char *argv[]) {
     struct dirent *entry;
     struct stat st;
     int err = 0;
-    size_t  count = 0, cap = 8;
+    size_t count = 0, cap = 8;
     char **names = malloc(sizeof(char *) * cap);
     if (names == NULL) {
         perror("malloc() failed");
@@ -107,7 +106,7 @@ int main(int argc, char *argv[]) {
 
     while ((entry = readdir(dir)) != NULL) {
         if (entry->d_name[0] == '.') {
-        continue;
+            continue;
         }
         if (count == cap) {
             size_t new_cap = cap * 2;
@@ -141,18 +140,21 @@ int main(int argc, char *argv[]) {
             goto cleanup;
         }
         if (lstat(path, &st) != 0) {
-          perror("lstat() failed");
-          err = 1;
-          goto cleanup;
+            perror("lstat() failed");
+            err = 1;
+            goto cleanup;
         }
         get_user(st.st_uid, user, sizeof user);
         get_group(st.st_gid, group, sizeof group);
         mode_string(st.st_mode, mode);
-        printf("%s %ju %s %s %ju %s\n", mode, (uintmax_t)st.st_nlink, user, group, (intmax_t)st.st_size, names[i]);
+        printf("%s %ju %s %s %ju %s\n", mode, (uintmax_t)st.st_nlink, user, group,
+               (intmax_t)st.st_size, names[i]);
     }
 
-    cleanup:
-    if (dir != NULL) {closedir(dir);}
+cleanup:
+    if (dir != NULL) {
+        closedir(dir);
+    }
     for (size_t i = 0; i < count; i++) {
         free(names[i]);
     }
