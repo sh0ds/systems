@@ -19,7 +19,7 @@ int main(int argc, char *argv[]) {
     if (argc == 1) {
         copy(0);
     } else {
-        for (int i = 1; i < argc;i++) {
+        for (int i = 1; i < argc; i++) {
             if ((file = open(argv[i], O_RDONLY)) == -1) {
                 fprintf(stderr, "mycat: %s: %s\n", argv[i], strerror(errno));
                 err = 1;
