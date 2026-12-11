@@ -7,10 +7,10 @@
 #include <ctype.h>
 
 int main(int argc, char *argv[]) {
-    int in_word = 0, fd = 0;
+    int                in_word = 0, fd = 0;
     unsigned long long bytes = 0, words = 0, lines = 0;
-    char buf[131072];
-    ssize_t rsize;
+    char               buf[131072];
+    ssize_t            rsize;
 
     if (argc == 1) {
         fd = 0;
@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
             }
             if (isspace((unsigned char)buf[i])) {
                 in_word = 0;
-            } else {
+            } else if (isprint((unsigned char)buf[i])) {
                 if (in_word == 0) {
                     words++;
                     in_word = 1;
@@ -39,8 +39,8 @@ int main(int argc, char *argv[]) {
     }
     close(fd);
 
-    char *counted;
-    int width = 1;
+    char              *counted;
+    int                width = 1;
     unsigned long long bd = bytes;
     if (argc == 1) {
         counted = "stdin";

@@ -41,7 +41,7 @@ static void format_date(time_t t, char *out, size_t n) {
     time_t curt;
     time(&curt);
     struct tm *modt = localtime(&t);
-    if ((curt - t <= SIX_MONTHS) & (curt - t > 0)) {
+    if ((curt - t <= SIX_MONTHS) & (curt - t >= 0)) {
         strftime(out, n, "%b %e %H:%M", modt);
     } else {
         strftime(out, n, "%b %e  %Y", modt);
