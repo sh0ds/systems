@@ -12,8 +12,7 @@ three areas, roughly:
 - **hardware**: digital logic in Verilog, first simulated, then on a
   real FPGA.
 
-stack: C (C11, always with `-Wall -Wextra` and the sanitizers),
-x86-64 asm, Lua for small tools, Verilog. mostly on an old Medion
+stack: C, x86-64 asm, Lua for small tools, Verilog. mostly on an old Medion
 laptop running Void, plus a pi 5, a pico 2 and a Tang Nano 20K.
 
 whenever there's a real version of something (GNU coreutils, say),
