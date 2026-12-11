@@ -40,7 +40,7 @@ static void format_date(time_t t, char *out, size_t n) {
     time_t curt;
     time(&curt);
     struct tm *modt = localtime(&t);
-    if (curt - t <= SIX_MONTHS) {
+    if ((curt - t <= SIX_MONTHS) & (curt - t > 0)) {
         strftime(out, n, "%b %e %H:%M", modt);
     } else {
         strftime(out, n, "%b %e  %Y", modt);
@@ -93,14 +93,22 @@ int join_path(char *out, size_t out_size, const char *dir, const char *name) {
     return 0;
 }
 
-int main(int argc, char *argv[]) {
-    DIR *dir;
-    const char *wd = argc == 1 ? "." : argv[1];
-    struct dirent *entry;
+typedef struct {
     struct stat st;
-    int err = 0;
-    size_t count = 0, cap = 8;
-    char **names = malloc(sizeof(char *) * cap);
+    char        mode[11];
+    char        user[64];
+    char        group[64];
+    char        date[64];
+} Entry;
+
+int main(int argc, char *argv[]) {
+    DIR           *dir;
+    const char    *wd = argc == 1 ? "." : argv[1];
+    struct dirent *entry;
+    int            err = 0;
+    size_t         count = 0, cap = 8;
+    Entry         *entries = NULL;
+    char         **names = malloc(sizeof(char *) * cap);
     if (names == NULL) {
         perror("malloc() failed");
         return 1;
@@ -138,27 +146,40 @@ int main(int argc, char *argv[]) {
 
     qsort(names, count, sizeof *names, cmp_names);
 
+    entries = malloc(count * sizeof *entries);
+
     char path[PATH_MAX];
-    char mode[11];
-    char user[64], group[64];
-    char date[64];
+    int  max_width = 0;
     for (size_t i = 0; i < count; i++) {
         if (join_path(path, sizeof path, wd, names[i]) == -1) {
             fprintf(stderr, "Joining path failed\n");
             err = 1;
             goto cleanup;
         }
-        if (lstat(path, &st) != 0) {
+        if (lstat(path, &entries[i].st) != 0) {
             perror("lstat() failed");
             err = 1;
             goto cleanup;
         }
-        get_user(st.st_uid, user, sizeof user);
-        get_group(st.st_gid, group, sizeof group);
-        mode_string(st.st_mode, mode);
-        format_date(st.st_mtim.tv_sec, date, sizeof date);
-        printf("%s %ju %s %s %ju %s %s\n", mode, (uintmax_t)st.st_nlink, user, group,
-               (intmax_t)st.st_size, date, names[i]);
+        get_user(entries[i].st.st_uid, entries[i].user, sizeof entries[i].user);
+        get_group(entries[i].st.st_gid, entries[i].group, sizeof entries[i].group);
+        mode_string(entries[i].st.st_mode, entries[i].mode);
+        format_date(entries[i].st.st_mtim.tv_sec, entries[i].date, sizeof entries[i].date);
+        int    width = 1;
+        size_t size = entries[i].st.st_size;
+        while (size >= 10) {
+            size /= 10;
+            width++;
+        }
+        if (width > max_width) {
+            max_width = width;
+        }
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        printf("%s %ju %s %s %*jd %s %s\n", entries[i].mode, (uintmax_t)entries[i].st.st_nlink,
+               entries[i].user, entries[i].group, max_width, (intmax_t)entries[i].st.st_size,
+               entries[i].date, names[i]);
     }
 
 cleanup:
@@ -169,6 +190,7 @@ cleanup:
         free(names[i]);
     }
     free(names);
+    free(entries);
 
     return err;
 }
