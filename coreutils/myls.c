@@ -10,6 +10,7 @@
 #include <pwd.h>
 #include <grp.h>
 #include <time.h>
+#include <unistd.h>
 #define SIX_MONTHS 15778800
 
 static int cmp_names(const void *a, const void *b) {
@@ -18,21 +19,21 @@ static int cmp_names(const void *a, const void *b) {
     return strcmp(sa, sb);
 }
 
-static void get_user(uid_t uid, char *out, size_t n) {
+static int get_user(uid_t uid, char *out, size_t n) {
     struct passwd *pw = getpwuid(uid);
     if (pw != NULL) {
-        snprintf(out, n, "%s", pw->pw_name);
+        return snprintf(out, n, "%s", pw->pw_name);
     } else {
-        snprintf(out, n, "%ju", (uintmax_t)uid);
+        return snprintf(out, n, "%ju", (uintmax_t)uid);
     }
 }
 
-static void get_group(gid_t gid, char *out, size_t n) {
+static int get_group(gid_t gid, char *out, size_t n) {
     struct group *gr = getgrgid(gid);
     if (gr != NULL) {
-        snprintf(out, n, "%s", gr->gr_name);
+        return snprintf(out, n, "%s", gr->gr_name);
     } else {
-        snprintf(out, n, "%ju", (uintmax_t)gid);
+        return snprintf(out, n, "%ju", (uintmax_t)gid);
     }
 }
 
@@ -45,6 +46,15 @@ static void format_date(time_t t, char *out, size_t n) {
     } else {
         strftime(out, n, "%b %e  %Y", modt);
     }
+}
+
+static int spacing(size_t sp) {
+    int w = 1;
+    while (sp >= 10) {
+        sp /= 10;
+        w++;
+    }
+    return w;
 }
 
 static void mode_string(mode_t mode, char out[11]) {
@@ -99,6 +109,7 @@ typedef struct {
     char        user[64];
     char        group[64];
     char        date[64];
+    char        link[PATH_MAX];
 } Entry;
 
 int main(int argc, char *argv[]) {
@@ -148,8 +159,9 @@ int main(int argc, char *argv[]) {
 
     entries = malloc(count * sizeof *entries);
 
-    char path[PATH_MAX];
-    int  max_width = 0;
+    char     path[PATH_MAX];
+    int      max_bw = 1, max_uw = 1, max_gw = 1, max_lw = 1;
+    blkcnt_t total = 0;
     for (size_t i = 0; i < count; i++) {
         if (join_path(path, sizeof path, wd, names[i]) == -1) {
             fprintf(stderr, "Joining path failed\n");
@@ -161,25 +173,47 @@ int main(int argc, char *argv[]) {
             err = 1;
             goto cleanup;
         }
-        get_user(entries[i].st.st_uid, entries[i].user, sizeof entries[i].user);
-        get_group(entries[i].st.st_gid, entries[i].group, sizeof entries[i].group);
+        entries[i].link[0] = '\0';
+        int uw = get_user(entries[i].st.st_uid, entries[i].user, sizeof entries[i].user);
+        if (uw > max_uw) {
+            max_uw = uw;
+        }
+        int gw = get_group(entries[i].st.st_gid, entries[i].group, sizeof entries[i].group);
+        if (gw > max_gw) {
+            max_gw = gw;
+        }
         mode_string(entries[i].st.st_mode, entries[i].mode);
         format_date(entries[i].st.st_mtim.tv_sec, entries[i].date, sizeof entries[i].date);
-        int    width = 1;
-        size_t size = entries[i].st.st_size;
-        while (size >= 10) {
-            size /= 10;
-            width++;
+        int lw = spacing(entries[i].st.st_nlink);
+        if (lw > max_lw) {
+            max_lw = lw;
         }
-        if (width > max_width) {
-            max_width = width;
+        int bw = spacing(entries[i].st.st_size);
+        if (bw > max_bw) {
+            max_bw = bw;
+        }
+        total += entries[i].st.st_blocks;
+        if (S_ISLNK(entries[i].st.st_mode)) {
+            ssize_t ll;
+            if ((ll = readlink(path, entries[i].link, sizeof entries[i].link - 1)) == -1) {
+                perror("readlink() failed");
+                err = 1;
+                goto cleanup;
+            }
+            entries[i].link[ll] = '\0';
         }
     }
 
+    printf("total %ju\n", (uintmax_t)(total / 2));
+
     for (size_t i = 0; i < count; i++) {
-        printf("%s %ju %s %s %*jd %s %s\n", entries[i].mode, (uintmax_t)entries[i].st.st_nlink,
-               entries[i].user, entries[i].group, max_width, (intmax_t)entries[i].st.st_size,
-               entries[i].date, names[i]);
+        printf("%s %*ju %-*s %-*s %*jd %s %s", entries[i].mode, max_lw,
+               (uintmax_t)entries[i].st.st_nlink, max_uw, entries[i].user, max_gw, entries[i].group,
+               max_bw, (intmax_t)entries[i].st.st_size, entries[i].date, names[i]);
+        if (entries[i].link[0] != '\0') {
+            printf(" -> %s", entries[i].link);
+        }
+        putchar('\n');
     }
 
 cleanup:
