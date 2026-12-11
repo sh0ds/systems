@@ -10,6 +10,7 @@
 #include <pwd.h>
 #include <grp.h>
 #include <time.h>
+#define SIX_MONTHS 15778800
 
 static int cmp_names(const void *a, const void *b) {
     const char *sa = *(char *const *)a;
@@ -36,6 +37,14 @@ static void get_group(gid_t gid, char *out, size_t n) {
 }
 
 static void format_date(time_t t, char *out, size_t n) {
+    time_t curt;
+    time(&curt);
+    struct tm *modt = localtime(&t);
+    if (curt - t <= SIX_MONTHS) {
+        strftime(out, n, "%b %e %H:%M", modt);
+    } else {
+        strftime(out, n, "%b %e  %Y", modt);
+    }
 }
 
 static void mode_string(mode_t mode, char out[11]) {
@@ -119,7 +128,6 @@ int main(int argc, char *argv[]) {
             names = grown;
             cap = new_cap;
         }
-
         if ((names[count] = strdup(entry->d_name)) == NULL) {
             perror("strdup() failed");
             err = 1;
@@ -133,6 +141,7 @@ int main(int argc, char *argv[]) {
     char path[PATH_MAX];
     char mode[11];
     char user[64], group[64];
+    char date[64];
     for (size_t i = 0; i < count; i++) {
         if (join_path(path, sizeof path, wd, names[i]) == -1) {
             fprintf(stderr, "Joining path failed\n");
@@ -147,8 +156,9 @@ int main(int argc, char *argv[]) {
         get_user(st.st_uid, user, sizeof user);
         get_group(st.st_gid, group, sizeof group);
         mode_string(st.st_mode, mode);
-        printf("%s %ju %s %s %ju %s\n", mode, (uintmax_t)st.st_nlink, user, group,
-               (intmax_t)st.st_size, names[i]);
+        format_date(st.st_mtim.tv_sec, date, sizeof date);
+        printf("%s %ju %s %s %ju %s %s\n", mode, (uintmax_t)st.st_nlink, user, group,
+               (intmax_t)st.st_size, date, names[i]);
     }
 
 cleanup:
