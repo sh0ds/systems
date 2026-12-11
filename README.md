@@ -5,7 +5,7 @@ stuff myself: linux userland, microcontrollers and a bit of hardware
 in verilog.
 
 stack: C, x86-64 asm, Lua, Verilog. mostly on an old Medion laptop
-running Void, plus a pi 5 and a pico 2.
+running Void, plus a pi 5, a pico 2 and a Tang Nano 20K.
 
 - `hello/` hello world in plain assembly, no libc
 - `coreutils/` my own cat, wc and ls -l, checked against GNU by `test.sh`
