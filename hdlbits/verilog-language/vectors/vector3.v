@@ -5,6 +5,6 @@ module top_module (
     wire [31:0] all;
 
     assign all = {a, b, c, d, e, f, 2'b11};
-    assign {w, x, y, z} = {all[31:24], all[23:16], all[15:8], all[7:0]};
+    assign {w, x, y, z} = all;
 
 endmodule
